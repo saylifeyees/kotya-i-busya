@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Котя и Буся</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
 :root{color-scheme:dark;--wall:#5c6346;--bar:#17190f;--bar2:#262a1d;--ink:#17180f;--in:#ffffff;--out:#dfdee6;--acc:#ff4d36;--mut:#b8bca3;--d:400px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bar);color:#fff;font:16px/1.45 "Golos Text",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{background:var(--bar);color:#fff;font:16px/1.45 "Golos Text",system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 .app{height:100%;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:12px;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--bar);position:relative;z-index:3;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 .ava{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#333}
@@ -31,7 +31,8 @@ body{background:var(--bar);color:#fff;font:16px/1.45 "Golos Text",system-ui,-app
 .ico:hover{background:rgba(255,255,255,.15)}
 .ico svg{width:22px;height:22px}
 .ico:focus-visible,.go:focus-visible,.rec:focus-visible,.alt:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.feed{flex:1;overflow-y:auto;overflow-x:hidden;background-color:var(--wall);background-size:300px;overscroll-behavior:contain;scroll-behavior:smooth}
+.feed{flex:1;overflow-y:auto;overflow-x:hidden;background-color:var(--wall);background-size:300px;overscroll-behavior:contain}
+.feed.lock{overflow:hidden;touch-action:none}
 .col{max-width:620px;margin:0 auto;padding:14px 12px 28px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:min(82%,460px);padding:7px 12px 6px;border-radius:18px;color:var(--ink);position:relative;font-size:16px;overflow-wrap:anywhere;animation:pop .38s cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 1px 0 rgba(0,0,0,.12)}
 .m.t{align-self:flex-start;background:var(--in);border-bottom-left-radius:6px;transform-origin:0 100%}
@@ -45,7 +46,7 @@ body{background:var(--bar);color:#fff;font:16px/1.45 "Golos Text",system-ui,-app
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-.kru{position:relative;width:var(--d);height:var(--d);align-self:center;margin:14px 0 6px;flex:none;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.kru{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;width:var(--d);height:var(--d);align-self:center;margin:14px 0 6px;flex:none;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .kru canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;touch-action:none;display:block;background:#222}
 .kru .ring{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);transform:rotate(-90deg);pointer-events:none;overflow:visible}
 .ring .trk{fill:none;stroke:rgba(255,255,255,.18);stroke-width:2.4}
@@ -81,7 +82,7 @@ body{background:var(--bar);color:#fff;font:16px/1.45 "Golos Text",system-ui,-app
 .rec.next span{width:0;height:0;border-radius:0;background:none;border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
 .rec:disabled span{background:#6d7160}
 @media(max-width:420px){.who b{font-size:16px}.hs{font-size:14px}.hint{font-size:14px;padding:6px 14px}}
-@media (prefers-reduced-motion:reduce){.m,.chip,.kru,.cast{animation:none}.feed{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.m,.chip,.kru,.cast{animation:none}}
 
 </style>
 </head>
@@ -328,7 +329,10 @@ const ICO_ON='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2
 const ICO_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 
 // ---------- чат ----------
-function scrollEnd(){requestAnimationFrame(()=>{feed.scrollTop=feed.scrollHeight})}
+let stick=true;feed.addEventListener('scroll',()=>{if(!feed.classList.contains('lock'))stick=feed.scrollHeight-feed.scrollTop-feed.clientHeight<160},{passive:true});
+function scrollEnd(force){if(force)stick=true;if(!stick||feed.classList.contains('lock'))return;requestAnimationFrame(()=>{feed.scrollTop=feed.scrollHeight})}
+function lockOn(k){feed.classList.add('lock');const top=k.el.offsetTop-Math.max(0,(feed.clientHeight-k.el.offsetHeight)/2);feed.scrollTop=top}
+function lockOff(){feed.classList.remove('lock')}
 function status(t,act){statusEl.textContent=t;statusEl.classList.toggle('act',!!act)}
 function nowT(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function msg(who,text,time,fw){const el=document.createElement('div');el.className='m '+who;el.innerHTML=(fw?`<span class="fw">${esc(fw)}</span>`:'')+esc(text)+(time==='-'?'':`<time>${esc(time||nowT())}</time>`);col.appendChild(el);sfx('msg');scrollEnd();return el}
@@ -352,7 +356,7 @@ function heartsHTML(n){let h='';for(let i=0;i<3;i++)h+=i<n?HEART:HEART0;return h
 
 // ---------- кружок ----------
 let D=400,DPR=Math.min(2,window.devicePixelRatio||1);
-function measure(){const w=col.clientWidth-24,h=feed.clientHeight-70;D=Math.round(clamp(Math.min(w,h),230,470));document.documentElement.style.setProperty('--d',D+'px');for(const k of KRUS)sizeKru(k)}
+let mW=0,mH=0;function measure(){if(CUR&&CUR.state==='play')return;const w=col.clientWidth-24,h=feed.clientHeight-70;if(w===mW&&Math.abs(h-mH)<160&&mW)return;mW=w;mH=h;D=Math.round(clamp(Math.min(w,h),230,470));document.documentElement.style.setProperty('--d',D+'px');for(const k of KRUS)sizeKru(k)}
 const KRUS=[];
 function sizeKru(k){k.cv.width=Math.round(D*DPR);k.cv.height=Math.round(D*DPR);k.k=D*DPR/400}
 function makeKru(r){
@@ -389,10 +393,10 @@ function wrap(g,text,max){const words=String(text).split(' ');const out=[];let c
 function setCard(k,html){k.card.innerHTML=html;k.card.classList.remove('off')}
 function hideCard(k){k.card.classList.add('off')}
 function preCard(k){const r=k.r;setCard(k,`<div class="n">Кружок ${r.n} из 6 · ${esc(r.date)}</div><h3>${esc(r.title)}</h3><p>${esc(r.rule)}</p><div class="btns"><button class="go" type="button">Записать</button></div>`);k.card.querySelector('.go').onclick=()=>startKru(k);hint(r.hint);setRec('',()=>startKru(k),'Записать кружок');recBtn.disabled=false}
-function startKru(k){audio();if(k.state==='play')return;k.state='play';k.time=0;k.fx=[];k.shake=0;k.done=false;k.r.init(k);hideCard(k);status('записывает видео…',1);hint(k.r.hint);setRec('stop',null,'Идёт запись');recBtn.disabled=true;sfx('whoosh');k.el.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'})}
-function pauseKru(k){k.state='pause';status('в сети');setCard(k,`<h3>Пауза</h3><p>Кружок ждёт.</p><div class="btns"><button class="go" type="button">Дальше</button></div>`);k.card.querySelector('.go').onclick=()=>{k.state='play';hideCard(k);status('записывает видео…',1)}}
+function startKru(k){audio();if(k.state==='play')return;k.state='play';k.time=0;k.fx=[];k.shake=0;k.done=false;k.r.init(k);hideCard(k);status('записывает видео…',1);hint(k.r.hint);setRec('stop',null,'Идёт запись');recBtn.disabled=true;sfx('whoosh');lockOn(k)}
+function pauseKru(k){k.state='pause';status('в сети');lockOff();setCard(k,`<h3>Пауза</h3><p>Кружок ждёт.</p><div class="btns"><button class="go" type="button">Дальше</button></div>`);k.card.querySelector('.go').onclick=()=>{k.state='play';hideCard(k);status('записывает видео…',1);lockOn(k)}}
 function endKru(k){
- if(k.state!=='play')return;k.state='post';status('в сети');
+ if(k.state!=='play')return;k.state='post';status('в сети');lockOff();
  const res=k.r.result(k);const h=heartsFor(res.score);k.res={...res,h};
  sfx(h>=2?'win':'lose');
  setCard(k,`<div class="hearts">${heartsHTML(h)}</div><h3>${esc(res.title)}</h3><p>${esc(res.line)}</p><div class="btns"><button class="alt" type="button">Переснять</button><button class="go" type="button">Отправить</button></div>`);
@@ -401,7 +405,7 @@ function endKru(k){
  hint('Переснять или отправить?');setRec('next',()=>sendKru(k),'Отправить кружок');recBtn.disabled=false;
 }
 async function sendKru(k){
- if(k.state!=='post')return;k.state='sent';hideCard(k);sfx('send');setRec('',null);recBtn.disabled=true;
+ if(k.state!=='post')return;k.state='sent';hideCard(k);sfx('send');setRec('',null);recBtn.disabled=true;scrollEnd(true);
  const h=k.res.h;HEARTS[k.r.n-1]=Math.max(HEARTS[k.r.n-1],h);updHS();
  const cap=document.createElement('div');cap.className='cap';cap.innerHTML=`${esc(k.r.short)} · ${Math.round(k.r.dur||k.time)} с · ${heartsHTML(h)}`;col.appendChild(cap);scrollEnd();
  setTimeout(()=>{k.live=false},1500);
@@ -767,17 +771,17 @@ const RF={n:7,short:'Звёзды',dur:999,final:true,
 const ROUNDS=[R1,R2,R3,R4,R5,R6];let RI=-1;
 async function NEXT(){
  RI++;
- if(RI<ROUNDS.length){const r=ROUNDS[RI];await script(r.pre);const k=makeKru(r);r.init(k);CUR=k;preCard(k);scrollEnd();return}
+ if(RI<ROUNDS.length){const r=ROUNDS[RI];await script(r.pre);const k=makeKru(r);r.init(k);CUR=k;preCard(k);scrollEnd(true);return}
  // финал
  await script([['chip','13 августа 2026. Ночь, падающие звёзды'],['k','7 звезд!!','00:50']]);
- const k=makeKru(RF);RF.init(k);CUR=k;k.state='play';hideCard(k);hint('Тап по падающим звёздам');setRec('',null);recBtn.disabled=true;scrollEnd();
+ const k=makeKru(RF);RF.init(k);CUR=k;k.state='play';hideCard(k);hint('Тап по падающим звёздам');setRec('',null);recBtn.disabled=true;scrollEnd(true);await sleep(60);lockOn(k);
  const wait=()=>new Promise(res=>{const iv=setInterval(()=>{if(k.done){clearInterval(iv);res()}},200)});await wait();
- k.state='sent';await sleep(900);
+ k.state='sent';lockOff();await sleep(900);scrollEnd(true);
  const tt=total();if(tt>best){best=tt;try{localStorage.setItem('kb_best',String(best))}catch(e){}}
  await script([['chip','12.09.2023: «Мы уже ГОД живем вместе!» Сейчас — больше четырёх лет'],['t','Реально важнее с кем ты проходишь все это, чем где','23:39'],['k','В обиду не дам 🤍','01:21']]);
  const fin=document.createElement('div');fin.className='kru';fin.style.background='radial-gradient(circle at 50% 40%,#2a2d66,#070a24 70%)';fin.style.borderRadius='50%';
  fin.innerHTML=`<div class="kcard" style="background:none"><div class="n">Шесть кружков про нас</div><div class="hearts">${HEART}</div><h3>${tt} из 18 сердечек</h3><p>${tt>=15?'Как две палочки твикс.':tt>=9?'Чип и Дейл одобряют.':'Главное — с кем, а не сколько.'}${best>tt?' Рекорд: '+best+'.':''}</p><div class="btns"><button class="alt" type="button" id="again">Сыграть ещё</button><button class="go" type="button" id="copy">Скопировать для Коти</button></div></div>`;
- col.appendChild(fin);scrollEnd();sfx('win');hint('Конец. Люблю 🤍');
+ col.appendChild(fin);scrollEnd(true);sfx('win');hint('Конец. Люблю 🤍');
  fin.querySelector('#again').onclick=()=>location.reload();
  fin.querySelector('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(`Котя и Буся: ${tt} из 18 🤍 Шесть кружков про нас. Твоя очередь, коть!`);b.textContent='Скопировано'}catch(err){b.textContent='Не вышло скопировать'}};
 }
